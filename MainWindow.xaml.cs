@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Threading;
 using Sheremetov_Authorization.Pages;
 
 namespace Sheremetov_Authorization
@@ -14,6 +15,23 @@ namespace Sheremetov_Authorization
         {
             InitializeComponent();
             FrmMain.Navigate(new Autho());
+        }
+
+        /// <summary>
+        /// Открывает страницу авторизации и очищает историю переходов,
+        /// чтобы после выхода нельзя было вернуться к странице пользователя.
+        /// </summary>
+        public void ShowAuthPage(string message)
+        {
+            FrmMain.Navigate(new Autho(message));
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                while (FrmMain.CanGoBack)
+                    FrmMain.RemoveBackEntry();
+
+                btnBack.Visibility = Visibility.Hidden;
+            }), DispatcherPriority.ContextIdle);
         }
 
         private void btnBack_Click(object sender, RoutedEventArgs e)

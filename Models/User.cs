@@ -17,6 +17,15 @@ namespace Sheremetov_Authorization.Models
         [Column("PasswordHash")]
         public string UserPassword { get; set; }
 
+        [Column("LastName")]
+        public string LastName { get; set; }
+
+        [Column("FirstName")]
+        public string FirstName { get; set; }
+
+        [Column("MiddleName")]
+        public string Patronymic { get; set; }
+
         [Column("RoleID")]
         public int RoleID { get; set; }
 

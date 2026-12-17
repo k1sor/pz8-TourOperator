@@ -19,18 +19,38 @@ namespace Sheremetov_Authorization.Pages
         private DateTime lockoutEnd;
         private DispatcherTimer timer;
 
-        public Autho()
+        public Autho() : this(null)
+        {
+        }
+
+        public Autho(string message)
         {
             InitializeComponent();
 
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += Timer_Tick;
+
+            if (!string.IsNullOrWhiteSpace(message))
+                ShowMessage(message);
+        }
+
+        private bool IsWorkingTime()
+        {
+            TimeSpan now = DateTime.Now.TimeOfDay;
+            return now >= new TimeSpan(10, 0, 0) && now < new TimeSpan(19, 0, 1);
         }
 
         private void btnEnterGuests_Click(object sender, RoutedEventArgs e)
         {
-            NavigationService.Navigate(new Client(null, null));
+            if (!IsWorkingTime())
+            {
+                SaveHistory("Гость", false, "Попытка входа в нерабочее время");
+                ShowMessage("Доступ запрещен. Рабочее время системы: с 10:00 до 19:00");
+                return;
+            }
+
+            NavigationService.Navigate(new MainPage(null, null));
         }
 
         private void btnEnter_Click(object sender, RoutedEventArgs e)
@@ -59,6 +79,14 @@ namespace Sheremetov_Authorization.Pages
                     return;
                 }
 
+                // Логин, пароль и CAPTCHA проверены — проверяем рабочее время.
+                if (!IsWorkingTime())
+                {
+                    SaveHistory(login, false, "Попытка входа в нерабочее время");
+                    ShowMessage("Доступ запрещен. Рабочее время системы: с 10:00 до 19:00");
+                    return;
+                }
+
                 SaveHistory(login, true, null);
 
                 // После успешного входа начинаем серию ошибок заново
@@ -67,7 +95,7 @@ namespace Sheremetov_Authorization.Pages
 
                 ClearFields();
                 HideCaptcha();
-                LoadPage(user.Role.RoleName, user);
+                NavigationService.Navigate(new MainPage(user, user.Role.RoleName));
             }
             else
             {
@@ -243,20 +271,5 @@ namespace Sheremetov_Authorization.Pages
             db.SaveChanges();
         }
 
-        private void LoadPage(string role, User user)
-        {
-            switch (role)
-            {
-                case "Клиент":
-                    NavigationService.Navigate(new Client(user, role));
-                    break;
-                case "Менеджер":
-                    NavigationService.Navigate(new LibrarianPage(user, role));
-                    break;
-                case "Администратор":
-                    NavigationService.Navigate(new AdminPage(user, role));
-                    break;
-            }
-        }
     }
 }
